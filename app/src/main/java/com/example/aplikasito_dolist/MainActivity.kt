@@ -5,13 +5,20 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import com.example.aplikasito_dolist.screen.DetailScreen
+import com.example.aplikasito_dolist.screen.HomeScreen
 import com.example.aplikasito_dolist.ui.theme.AplikasiTodoListTheme
+import com.example.aplikasito_dolist.viewmodel.TodoViewModel
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -19,11 +26,8 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             AplikasiTodoListTheme {
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    Greeting(
-                        name = "Android",
-                        modifier = Modifier.padding(innerPadding)
-                    )
+                Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                    TodoApp()
                 }
             }
         }
@@ -31,17 +35,22 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-fun Greeting(name: String, modifier: Modifier = Modifier) {
-    Text(
-        text = "Hello $name!",
-        modifier = modifier
-    )
-}
+fun TodoApp() {
+    val navController = rememberNavController()
+    val todoViewModel: TodoViewModel = viewModel()
 
-@Preview(showBackground = true)
-@Composable
-fun GreetingPreview() {
-    AplikasiTodoListTheme {
-        Greeting("Android")
+    NavHost(navController = navController, startDestination = "home") {
+        composable("home") {
+            HomeScreen(viewModel = todoViewModel, onItemClick = { id ->
+                navController.navigate("detail/$id")
+            })
+        }
+        composable(
+            route = "detail/{todoId}",
+            arguments = listOf(navArgument("todoId") { type = NavType.IntType })
+        ) { backStackEntry ->
+            val todoId = backStackEntry.arguments?.getInt("todoId") ?: return@composable
+            DetailScreen(todoId = todoId, viewModel = todoViewModel, onBack = { navController.popBackStack() })
+        }
     }
 }
